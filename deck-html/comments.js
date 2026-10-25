@@ -473,6 +473,7 @@ window.show = function (n) {
   deckShow(n);
   const k = slides.findIndex(function (s) { return s.classList.contains('on'); });
   pageIdx = k < 0 ? 0 : k;
+  dwellEnter(pageIdx);
   setQuote(null);
   replyTo = null;
   renderBadges(); renderList(); highlight(); trackPresence();
@@ -1064,6 +1065,118 @@ function logPageView() {
   } catch (e) { /* same */ }
 }
 
+/* ── how long each page held the reader ───────────────────────────────────
+   A segment is one page, timed from the moment it filled the screen to the
+   moment another did. Three rules keep the number honest:
+
+     · a hidden tab does not count. The timer is cut when the tab goes away
+       and reset when it comes back, so "left open overnight" and "went to
+       make coffee" both drop out instead of inflating the page.
+     · a segment under 0.4s is never sent. Arrowing past a page is not
+       reading it, and those non-visits are what make "average time on page"
+       useless in most analytics.
+     · segments ride in a batch every 15s and once more on the way out, so a
+       normal visit costs a handful of requests rather than one per page.
+
+   The visit id ties these rows to the load row written by logPageView, and
+   `seq` is the server's idempotency key: a batch delivered twice is dropped,
+   not counted twice.
+
+   `mode` only becomes 'cloud' inside initBackend(), which runs later — so a
+   `live` flag computed here would be false for the life of the page and
+   nothing would ever be sent. Everything asks dwellOn() instead, and dwellArm()
+   installs the clock after the backend is up. */
+const DWELL = {
+  visit: '',
+  seq: 0,
+  page: -1,
+  since: 0,
+  buf: [],
+  armed: false,
+};
+
+function dwellOn() {
+  return mode === 'cloud' && !!CFG.supabaseUrl && !!CFG.supabaseAnonKey;
+}
+
+function dwellClock() {
+  return (window.performance && performance.now) ? performance.now() : Date.now();
+}
+
+function dwellVisitId() {
+  if (!DWELL.visit) {
+    DWELL.visit = (me.clientId || 'anon') + '-' + Date.now().toString(36) +
+      '-' + Math.random().toString(36).slice(2, 7);
+  }
+  return DWELL.visit;
+}
+
+/* Close the open segment and put it in the buffer. Called on every page
+   change, on the 15s tick, and when the tab is hidden or closed. */
+function dwellCut() {
+  if (!dwellOn() || DWELL.page < 0 || !DWELL.since) return;
+  const now = dwellClock();
+  const seconds = (now - DWELL.since) / 1000;
+  DWELL.since = now;
+  if (!(seconds >= 0.4)) return;
+  DWELL.buf.push({
+    seq: DWELL.seq++,
+    pageKey: keys[DWELL.page] || ('p' + (DWELL.page + 1)),
+    pageIndex: DWELL.page,
+    pageTitle: titles[DWELL.page] || '',
+    backup: !!(slides[DWELL.page] && slides[DWELL.page].classList.contains('backup')),
+    seconds: Math.round(Math.min(seconds, 3600) * 10) / 10,
+  });
+  if (DWELL.buf.length >= 12) dwellSend();
+}
+
+function dwellEnter(k) {
+  if (!dwellOn()) return;
+  dwellCut();
+  DWELL.page = k;
+  DWELL.since = dwellClock();
+}
+
+/* keepalive, not sendBeacon: the function sits behind the gateway, which
+   wants the anon key in a header, and a beacon cannot carry one. A
+   keepalive fetch is what survives the tab closing here. */
+function dwellSend() {
+  if (!dwellOn() || !DWELL.buf.length) return;
+  const batch = DWELL.buf;
+  DWELL.buf = [];
+  try {
+    fetch(`${String(CFG.supabaseUrl).replace(/\/+$/, '')}/functions/v1/page-view`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${CFG.supabaseAnonKey}`,
+        apikey: CFG.supabaseAnonKey,
+      },
+      body: JSON.stringify({
+        visitId: dwellVisitId(),
+        deckId: DECK,
+        clientId: me.clientId,
+        owner: ownerOn,
+        dwell: batch,
+      }),
+      keepalive: true,
+    }).catch(function () { /* a lost segment is not worth a warning */ });
+  } catch (e) { /* same */ }
+}
+
+/* Installed once, after initBackend has decided the mode. A page that fell back
+   to local storage sends nothing, so no timer is started for it. */
+function dwellArm() {
+  if (DWELL.armed || !dwellOn()) return;
+  DWELL.armed = true;
+  setInterval(function () { dwellCut(); dwellSend(); }, 15000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { dwellCut(); dwellSend(); }
+    else { DWELL.since = dwellClock(); }
+  });
+  addEventListener('pagehide', function () { dwellCut(); dwellSend(); });
+}
+
 /* ── boot ──────────────────────────────────────────────────────────────── */
 (async function boot() {
   renderIdentity();
@@ -1074,6 +1187,10 @@ function logPageView() {
   await initBackend();
   /* the visit is logged before anything else can delay it — see logPageView */
   logPageView();
+  /* the first page is already on screen and show() was never called for it,
+     so the clock starts here rather than on the first page change */
+  dwellArm();
+  dwellEnter(pageIdx);
   subscribe();
   await refresh(true);
 

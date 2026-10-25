@@ -242,7 +242,7 @@ https://wukun2005-gif.github.io/mailAutopilotForFS/deck-html/?owner=true
 - **网络前提**：本机的出网要经过代理（`HTTPS_PROXY`），而 Node 的 `fetch` 不读这个变量（curl 和 Python 都读）。三个脚本都 `import './net-proxy.mjs'` 装上 `ProxyAgent` —— 不装就会在第一次 SQL 调用时报 `UND_ERR_CONNECT_TIMEOUT`，而切块已经跑完了，看起来像代码 bug。
 - **检索 provider 与 patentExaminator 保持一致**：embedding `BAAI/bge-m3`、rerank `BAAI/bge-reranker-v2-m3`，同为 SiliconFlow 账号（`https://api.siliconflow.cn/v1`）。`bge-m3` 是 1024 维，与 `kb_chunks.embedding vector(1024)` 一致，所以**换模型不用改表**；但换模型必须**整库重灌**，否则新旧向量不在同一空间、检索会静默失准。
 - **Edge Function 需要新增的 Secrets**：`SILICONFLOW_BASE_URL`（`https://api.siliconflow.cn/v1`）与 `SILICONFLOW_API_KEY`（检索用，和 patentExaminator 同一把）；`BAILIAN_*` 仍用于生成，不用动。**两个 Secret 必须在部署 `answer-comment` 之前存在**，否则新函数读不到 key、embedding 直接失败。
-- **部署 `answer-comment`**：用 `node scripts/deploy-function.mjs <slug> [--dry]`（先 `--dry` 看差异）。它内部就是 `PATCH /v1/projects/<ref>/functions/<slug>`，body `{slug, name, verify_jwt, body}`，`body` 是 `index.ts` 全文。纯 Management API，不需要装 CLI。脚本会打印**部署前版本 → 部署后版本**，并在部署后**把源码读回来跟本地文件比**（Management API 读回时文件头两个字符会变成 U+FFFD，所以比较时忽略开头那两个字符 —— 别把它当 BOM，也别把 `/body` 当逐字节权威）。当前线上 `answer-comment` 为 **version 24**、`page-view` **version 1**、`deck-admin` **version 10**。引用链接指向 GitHub Pages 渲染版（github.com 的 HTML 文件页永远显示源码），README 与代码仍指 github.com。
+- **部署 `answer-comment`**：用 `node scripts/deploy-function.mjs <slug> [--dry]`（先 `--dry` 看差异）。它内部就是 `PATCH /v1/projects/<ref>/functions/<slug>`，body `{slug, name, verify_jwt, body}`，`body` 是 `index.ts` 全文。纯 Management API，不需要装 CLI。脚本会打印**部署前版本 → 部署后版本**，并在部署后**把源码读回来跟本地文件比**（Management API 读回时文件头两个字符会变成 U+FFFD，所以比较时忽略开头那两个字符 —— 别把它当 BOM，也别把 `/body` 当逐字节权威）。当前线上（2026-10-25 复核）：`answer-comment` **version 26**、`page-view` **version 4**、`deck-admin` **version 17**、`notify-reply` **version 11**。引用链接指向 GitHub Pages 渲染版（github.com 的 HTML 文件页永远显示源码），README 与代码仍指 github.com。
 - **改 prompt 前后跑一次 `check-answer-prompt.mjs`**：`node scripts/check-answer-prompt.mjs`。它用 esbuild 把真实的 `index.ts` 转译出来、stub 一个 `globalThis.Deno`，直接断言 `commentScript()` 与 `buildMessages()` 的产物 —— 分三节：语言判定边界（含"英文产品名多于汉字"的陷阱）、引用/诚实性规则与材质内联、以及**数字规则**（第 3 节）。**不联网、不写库**，所以改 prompt 措辞时它是唯一能立刻给反馈的东西。
 - **数字必须照抄素材，不许换算**（2026-10-09，v23）：素材中英混排，同一个数字英文写 `50,000 emails a month`、中文写 `5万`。强制英文作答时模型对中文那个数做了一次单位换算，把 `50,000` 写成了 `60k/month`。修法是在 System 的 Rules 里加一条「Copy figures straight out of the material… Never convert units or recompute」。**验证方式**：`SUPABASE_PAT=... node scripts/probe-answer-variance.mjs --pick 3 --n 3 --expect 50,000 --reject 60k`（`--pick N` 取题库第 N 条，避免手抄题目时把 en-dash 打成连字符）。修复前后实测：v21 归档 `qa-answer-comments-52-v21.json` 里同一条写的是 `60k/month`，v23 下 3/3 都是 `50,000`、0/3 出现 `60k`；另抽查 `--pick 2`（262）与 `--pick 5`（22%）也 PASS，且答案**仍在做合法算术**（`600K × 15% = 90K × $8 ≈ $720K`），说明这条规则没有误伤推导。
 - **抽测单条检索**：`SUPABASE_PAT=... SILICONFLOW_API_KEY=... node scripts/kb-verify.mjs "<问题>"`。
@@ -358,6 +358,69 @@ patentExaminator 在 `toolExecutor.ts:394-434` 把基础分清零、只信 cross
 | **英文**：How is the demo clock advanced, and where do the fake fixtures come from? | **#1（top-5 里占 3 席）** |
 
 原因是跨语言：源码是英文，中文问题与中文写就的 dev plan / 调研报告更接近，所以中文 demo 问题由 dev plan 作答（它本来就是"回答 demo 问题最对口"的文档），英文 demo 问题才命中真实代码。**两边都能答，不需要额外补偿**——这也是当初"要不要收 demo 代码"这个问题的实测答案：要收，但它的价值主要在英文问法。
+
+## 7. 页面停留统计（2026-10-25）
+
+面板里的 **Page views** 回答"谁打开了 deck、来了几次"；这一块回答"他把时间花在哪一页"。
+
+### 装表
+
+把 `supabase/page-dwell.sql` 跑一遍（SQL Editor，或和 `page-views.sql` 一样走 Management API）。它建 `deck_page_dwell`、两个明细视图和一个 `deck_page_attention` 汇总视图，末尾照例 `notify pgrst, 'reload schema'`。
+
+表保持和 `deck_page_views` 一样的姿态：RLS 开着、零策略、`anon` / `authenticated` 全撤权，只有 `service_role` 能读写。**原始行永远不到浏览器** —— 面板拿到的是函数算好的和。
+
+### 一行是什么
+
+一行 = 一个访问者在某一页的一段停留，**不是一次打开**。
+
+- 只算**标签页可见**的时间：切走就结段，切回来重新起表。挂在后台的 tab 不会把某一页的停留刷成几个小时。
+- 短于 **0.4 秒**的段直接丢，翻页时的过路不算。
+- 单段在服务端封顶 **3,600 秒**，系统时钟跳变不能靠一段就篡改平均值。
+- 客户端每 **15 秒**发一批，切走和关页各补一次，一批最多 60 段。用的是 `keepalive` fetch 而不是 `sendBeacon` —— 函数在网关后面，anon key 得放在请求头里。
+- 唯一键 `(visit_id, seq)` + `resolution=ignore-duplicates`：响应丢了重发也不会重复计数。
+- `owner` 由函数按 `?owner=true` 或在面板里点过的地址标记，和访问日志同一条规则。
+
+### 面板里看什么
+
+owner 面板（`?owner=true`）的地址列表下面多出两块：
+
+1. **每个地址的 `read 4:10 · top pages`** —— 这个地址在哪几页待得最久。占比按它自己的可见总时长算，不是全站。
+2. **`attention — how long each page held`** —— 全站页面按停留时长排序的条形图。占比按当前 MINE 设置下的总时长算，所以两种设置下都加满 100%。`backup` 页保留在表里但名字后面打标：附录偶尔被读很久，不标出来会莫名其妙占据第一。
+
+同一个 **MINE** 开关同时管访问次数和停留时长。默认把我自己的阅读剔掉，剩下读起来就是"别人把时间花在哪"。
+
+面板只统计**当前这张 deck**：客户端把 `deckId` 一起发过去，`deck-admin` 按 `deck_id` 过滤。所以本地预览看到的是本地那批分段，公开页看到的是公开 deck 的 —— 不会把两边的阅读混成一个数。（访问次数那一块是早先写的，没有这层过滤；本地预览的打开大多落在"我的"桶里、默认隐藏，所以平时看不出来。改它不在这次范围内。）
+
+### 命令行
+
+```bash
+node scripts/page-dwell.mjs                      # 只看访客（我的行排除）
+node scripts/page-dwell.mjs --all                # 连我自己的阅读一起算
+node scripts/page-dwell.mjs --deck mail-autopilot-fs   # 只算一张 deck
+node scripts/page-dwell.mjs --since 2026-10-08   # 按 CST 日期切窗口
+node scripts/page-dwell.mjs --top 12             # 每块显示多少（默认 10）
+node scripts/page-dwell.mjs --json               # 原始行，便于二次处理
+```
+
+只读，走 Management API，不写库。不加 `--deck` 时会把本地预览（`mail-autopilot-fs-local`）和 QA 临时 deck 的行一起算进去；脚本会在混了多张 deck 时打一行提示。
+
+### 上限与代价
+
+- 面板和脚本都只读**最新 5,000 段**（面板上标 `newest 5,000 segments`）。到这一步说明该按日期切窗口或归档，而不是把 limit 调大 —— 聚合在函数里做，行数上去会拖慢响应。
+- 丢一批最多损失 15 秒停留。没有重发队列：网络一直不通的话，缓冲区会一路涨。
+
+### 生效顺序（缺一不可）
+
+```bash
+# 1. 建表：把 supabase/page-dwell.sql 贴进 SQL Editor 跑
+# 2. 部署两个函数：page-view 收分段，deck-admin 出聚合
+node scripts/deploy-function.mjs page-view
+node scripts/deploy-function.mjs deck-admin
+```
+
+3. `comments.js` / `comments-owner.js` / `comments.css` 的改动要**推上去**（GitHub Pages 1–2 分钟），线上 deck 才开始发分段。只部署函数的话，面板会一直显示 `nothing recorded yet` —— 那不是没数据，是页面还没开始送。
+
+**顺序不能反。** 先推前端、后部署函数，旧版 `page-view` 不认识 `dwell` 字段，会把每一批（每 15 秒一次）当成一次**页面打开**写进 `deck_page_views` —— 访问日志里会多出一堆 `path` 为空的假打开，面板的访问数和地址数一起被污染。当时的顺序是：建表 → 部署两个函数 → 推前端。
 
 ## 完成
 

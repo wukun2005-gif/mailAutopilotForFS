@@ -23,6 +23,11 @@
  *    which this check aborts on purpose — so the label is asserted through the
  *    two pure functions lifted out of comments.js, plus one wiring assertion.
  *
+ * 4. The attention chart could ignore the MINE toggle.
+ *    Section 6 serves two fixtures whose totals disagree, so a share taken
+ *    against the wrong denominator shows up as a bar chart that does not add
+ *    to 100% — the dwell equivalent of the badge bug this file opened with.
+ *
  * Hermetic: the Supabase REST calls are intercepted and a fake deck-admin is
  * served, so no backend, no real comments and no email are involved.
  *
@@ -38,6 +43,53 @@ const { chromium } = pw;
 const PORT = Number(process.argv[2] || process.env.PORT || 8800);
 const BASE = `http://127.0.0.1:${PORT}`;
 const ACK = 'deck-comment-terms-ack';
+
+/* ── dwell fixtures ────────────────────────────────────────────────────────
+   Two readers, one of them me. Pages: 300s / 240s / 60s over 600s total, of
+   which 180s are mine. The shares therefore have two right answers — 57/29/14
+   of visitor time, 50/40/10 of everything — and that is the point: one fixture
+   catches a bar chart that ignores the MINE toggle. Appendix A is a backup
+   page with the smallest time on purpose, so a missing tag is easy to spot. */
+const FAKE_DWELL = {
+  segments: 9, seconds: 600, mineSeconds: 180, othersSeconds: 420,
+  visitors: 1, mineVisitors: 1, allVisitors: 2, capped: false,
+  pages: [
+    { key: 'a', index: 0, title: 'Opening page', backup: false, seconds: 300, mine: 60, others: 240, segments: 3, visitors: 2, mineVisitors: 1, browsers: 2, share: 57.1, avg: 100 },
+    { key: 'b', index: 1, title: 'Beachhead', backup: false, seconds: 240, mine: 120, others: 120, segments: 4, visitors: 2, mineVisitors: 1, browsers: 2, share: 28.6, avg: 60 },
+    { key: 'c', index: 9, title: 'Appendix A', backup: true, seconds: 60, mine: 0, others: 60, segments: 2, visitors: 1, mineVisitors: 0, browsers: 1, share: 14.3, avg: 30 },
+  ],
+  byVisitor: [
+    { ip: '1.1.1.1', country: 'Singapore', seconds: 420, mine: 0, others: 420, browsers: 1,
+      pages: [
+        { key: 'a', title: 'Opening page', seconds: 240, mine: 0, others: 240, segments: 2, share: 57.1 },
+        { key: 'b', title: 'Beachhead', seconds: 120, mine: 0, others: 120, segments: 3, share: 28.6 },
+        { key: 'c', title: 'Appendix A', seconds: 60, mine: 0, others: 60, segments: 2, share: 14.3 },
+      ] },
+    { ip: '2.2.2.2', country: 'Hong Kong', seconds: 180, mine: 180, others: 0, browsers: 1,
+      pages: [
+        { key: 'a', title: 'Opening page', seconds: 60, mine: 60, others: 0, segments: 1, share: 0 },
+        { key: 'b', title: 'Beachhead', seconds: 120, mine: 120, others: 0, segments: 1, share: 0 },
+      ] },
+  ],
+};
+
+const addr = (ip, loads, others, mine) => ({
+  key: ip, loads, mine, others, yours: others === 0 && mine > 0,
+  browsers: 1, country: ip === '1.1.1.1' ? 'Singapore' : 'Hong Kong',
+  first: '2026-10-24T10:00:00.000Z', last: '2026-10-24T10:05:00.000Z',
+  visits: [], visitsTotal: 0, visitsCapped: false,
+});
+
+const FAKE_VIEWS = {
+  visitors: 1, addresses: 1, mine: 1, mineAddresses: 1,
+  first: '2026-10-24T10:00:00.000Z', last: '2026-10-24T10:05:00.000Z', capped: false,
+  days: [{ key: '2026-10-24', loads: 2, mine: 1, others: 1 }],
+  countries: [
+    { key: 'Singapore', loads: 1, mine: 0, others: 1 },
+    { key: 'Hong Kong', loads: 1, mine: 1, others: 0 },
+  ],
+  ips: [addr('1.1.1.1', 1, 1, 0), addr('2.2.2.2', 1, 0, 1)],
+};
 
 const server = spawn(
   process.execPath,
@@ -114,10 +166,14 @@ try {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rows) });
     });
     await ctx.route('**/realtime/**', (r) => r.abort());
-    await ctx.route('**/functions/v1/deck-admin', (r) => r.fulfill({
-      status: 200, contentType: 'application/json',
-      body: JSON.stringify({ config: { enabled: true, model: 'fake' }, models: [], sources: [], knowledge: {}, answers: {} }),
-    }));
+    await ctx.route('**/functions/v1/deck-admin', (r) => {
+      let action = '';
+      try { action = (r.request().postDataJSON() || {}).action || ''; } catch (e) { /* GET */ }
+      const body = action === 'dwell' ? { ok: true, dwell: FAKE_DWELL }
+        : action === 'views' ? { ok: true, views: FAKE_VIEWS }
+        : { config: { enabled: true, model: 'fake' }, models: [], sources: [], knowledge: {}, answers: {} };
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    });
     return ctx;
   }
 
@@ -248,6 +304,60 @@ try {
   check('renderLive actually asks for the new label',
     /presenceLabel\(peopleStates\(\)\)/.test(cs), 'renderLive no longer wires presenceLabel');
   check('the old peopleHere() is gone', !/function peopleHere\b/.test(cs), 'dead headcount helper left behind');
+
+  /* ── 6. attention: where the reading time went ──
+     The dwell chart has two totals to get right, and the fixture was built so
+     they disagree on every bar. Hidden MINE: 57/29/14 of visitor time. Shown:
+     50/40/10 of everything. A chart that forgets the toggle passes the first
+     and fails the second. */
+  console.log('\n── 6 · dwell chart ──');
+  await page.goto(`${BASE}/index.html?owner=true`, { waitUntil: 'load' });
+  await page.locator('#cmtgear').waitFor({ timeout: 15_000 });
+  await page.locator('#cmtgear').click();
+  await page.waitForTimeout(900);
+
+  const readChart = () => page.evaluate(() => {
+    const bars = [...document.querySelectorAll('#cmtadmin .adwell')];
+    const rows = bars.map((d) => ({
+      name: (d.querySelector('.adwelln') || {}).textContent || '',
+      width: (d.querySelector('.abar i') || { style: {} }).style.width,
+      value: ((d.querySelector('.adwv') || {}).textContent || '').trim(),
+    }));
+    const sum = [...document.querySelectorAll('#cmtadmin .adwell .abar i')]
+      .reduce((n, i) => n + parseFloat(i.style.width || '0'), 0);
+    return {
+      rows,
+      sum,
+      addresses: [...document.querySelectorAll('#cmtadmin .aptag')].map((d) => d.textContent.replace(/\s+/g, ' ').trim()),
+      lines: [...document.querySelectorAll('#cmtadmin .asub')].map((d) => d.textContent.trim()),
+    };
+  });
+
+  const hid = await readChart();
+  check('every page with time on it is listed', hid.rows.length === 3, JSON.stringify(hid.rows.map((r) => r.name)));
+  check('ordered by time read, not page order',
+    /Opening page/.test(hid.rows[0] && hid.rows[0].name) && /Appendix A/.test(hid.rows[2] && hid.rows[2].name),
+    JSON.stringify(hid.rows.map((r) => r.name)));
+  check('the bar shares add to 100%', Math.abs(hid.sum - 100) <= 2, `sum=${hid.sum}`);
+  check('four minutes is 57% of visitor time', hid.rows[0] && hid.rows[0].value === '4:00 · 57%', hid.rows[0] && hid.rows[0].value);
+  check('backup pages are tagged', /backup/.test(hid.rows[2] && hid.rows[2].name), hid.rows[2] && hid.rows[2].name);
+  check('an address says where its time went',
+    hid.lines.includes('read 7:00 · top pages'), JSON.stringify(hid.lines.slice(0, 14)));
+  check('an address that is only mine is out of the visitor list',
+    !hid.addresses.some((t) => t.includes('2.2.2.2')), JSON.stringify(hid.addresses));
+  check('the summary counts visitors, not my own reading',
+    hid.lines.some((t) => t.startsWith('7:00 read · 1 visitor')), JSON.stringify(hid.lines.filter((t) => t.includes('read') && t.includes('visitor'))));
+
+  await page.locator('#cmtadmin .atoggle', { hasText: 'MINE HIDDEN' }).click();
+  await page.waitForTimeout(300);
+  const shw = await readChart();
+  check('MINE SHOWN still adds to 100%', Math.abs(shw.sum - 100) <= 2, `sum=${shw.sum}`);
+  check('five minutes is now 50% of everything', shw.rows[0] && shw.rows[0].value === '5:00 · 50%', shw.rows[0] && shw.rows[0].value);
+  check('and my two minutes move the second bar', shw.rows[1] && shw.rows[1].value === '4:00 · 40%', shw.rows[1] && shw.rows[1].value);
+  check('my own address reappears', shw.addresses.some((t) => t.includes('2.2.2.2')), JSON.stringify(shw.addresses));
+  check('and the summary stops pretending nobody is there',
+    shw.lines.some((t) => t.startsWith('10:00 read · 2 visitors · incl. mine (3:00)')),
+    JSON.stringify(shw.lines.filter((t) => t.includes('read') && t.includes('visitor'))));
 } catch (e) {
   failed++;
   console.error('\nERROR: ' + (e && e.message ? e.message : String(e)));

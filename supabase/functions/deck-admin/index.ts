@@ -234,6 +234,139 @@ Deno.serve(async (req) => {
       });
     }
 
+    /* How long each page held each reader. Read inside the function for the
+       same reason as the view log: deck_page_dwell has no policy, so this is
+       the only door, and the browser only ever receives sums — never another
+       visitor's raw segments. */
+    if (action === "dwell") {
+      const CAP = 5000;
+      /* One deck at a time. The client sends the deck it is showing, so the
+         live panel never adds a local preview's reading to the public deck's
+         numbers — the view log predates this and sums every deck, but attention
+         is only meaningful for the deck it was read on. */
+      const deck = String(((body.patch ?? {}) as Record<string, unknown>).deckId ?? "").trim();
+      const deckFilter = deck ? `&deck_id=eq.${encodeURIComponent(deck)}` : "";
+      const rows = (await rest(
+        `deck_page_dwell?select=page_key,page_index,page_title,backup,seconds,ip,country,client_id,owner${deckFilter}&order=created_at.desc&limit=${CAP}`
+      )) ?? [];
+      const r1 = (n: number) => Math.round(n * 10) / 10;
+
+      type PageAgg = {
+        key: string; index: number; title: string; backup: boolean;
+        seconds: number; mine: number; segments: number;
+        visitors: Set<string>; mineVisitors: Set<string>; browsers: Set<string>;
+      };
+      const pages = new Map<string, PageAgg>();
+      /* Per visitor, the same seconds cut by page: "this address spent 4:10
+         here and 0:20 there" is the question the owner asks after the totals
+         tell them somebody was interested. */
+      const byVisitor = new Map<string, {
+        ip: string; country: string; seconds: number; mine: number;
+        browsers: Set<string>;
+        pages: Map<string, { key: string; title: string; seconds: number; mine: number; segments: number }>;
+      }>();
+      let total = 0, mineTotal = 0;
+
+      for (const r of rows) {
+        const seconds = Number(r.seconds) || 0;
+        const mine = !!r.owner;
+        const key = String(r.page_key || `p${Number(r.page_index ?? 0) + 1}`);
+        const ip = r.ip || "unknown";
+        total += seconds;
+        if (mine) mineTotal += seconds;
+
+        const p = pages.get(key) ?? {
+          key, index: Number(r.page_index ?? 0), title: String(r.page_title || key),
+          backup: !!r.backup, seconds: 0, mine: 0, segments: 0,
+          visitors: new Set<string>(), mineVisitors: new Set<string>(), browsers: new Set<string>(),
+        };
+        p.seconds += seconds;
+        p.segments++;
+        if (mine) p.mine += seconds;
+        if (r.ip) {
+          p.visitors.add(r.ip);
+          if (mine) p.mineVisitors.add(r.ip);
+        }
+        if (r.client_id) p.browsers.add(r.client_id);
+        /* A reworded headline arrives under a new key, so the same page can
+           show up twice. The first title seen wins and a stale index never
+           moves a page: the table is read newest-first, so that is the title
+           most readers actually saw. */
+        pages.set(key, p);
+
+        const v = byVisitor.get(ip) ?? {
+          ip, country: String(r.country || ""), seconds: 0, mine: 0,
+          browsers: new Set<string>(), pages: new Map(),
+        };
+        v.seconds += seconds;
+        if (mine) v.mine += seconds;
+        if (r.client_id) v.browsers.add(r.client_id);
+        if (!v.country && r.country) v.country = String(r.country);
+        const vp = v.pages.get(key) ?? { key, title: p.title, seconds: 0, mine: 0, segments: 0 };
+        vp.seconds += seconds;
+        vp.segments++;
+        if (mine) vp.mine += seconds;
+        v.pages.set(key, vp);
+        byVisitor.set(ip, v);
+      }
+
+      const others = total - mineTotal;
+      const pageList = [...pages.values()]
+        .map((p) => ({
+          key: p.key, index: p.index, title: p.title, backup: p.backup,
+          seconds: r1(p.seconds), mine: r1(p.mine), others: r1(p.seconds - p.mine),
+          segments: p.segments,
+          visitors: p.visitors.size,
+          mineVisitors: p.mineVisitors.size,
+          browsers: p.browsers.size,
+          /* Share of visitor (non-owner) time. The panel recomputes the bar
+             against whatever the MINE toggle leaves visible, so this field is
+             a convenience for other readers, not the number on screen. */
+          share: others > 0 ? r1((100 * (p.seconds - p.mine)) / others) : 0,
+          avg: p.segments > 0 ? r1(p.seconds / p.segments) : 0,
+        }))
+        .sort((a, b) => b.seconds - a.seconds);
+
+      const visitorList = [...byVisitor.values()]
+        .map((v) => {
+          const own = v.seconds - v.mine;
+          return {
+            ip: v.ip, country: v.country,
+            seconds: r1(v.seconds), mine: r1(v.mine), others: r1(own),
+            browsers: v.browsers.size,
+            pages: [...v.pages.values()]
+              .map((p) => ({
+                key: p.key, title: p.title,
+                seconds: r1(p.seconds), mine: r1(p.mine), others: r1(p.seconds - p.mine),
+                segments: p.segments,
+                share: own > 0 ? r1((100 * (p.seconds - p.mine)) / own) : 0,
+              }))
+              .sort((a, b) => b.seconds - a.seconds)
+              .slice(0, 10),
+          };
+        })
+        .sort((a, b) => b.seconds - a.seconds);
+
+      return json({
+        ok: true,
+        dwell: {
+          segments: rows.length,
+          seconds: r1(total),
+          mineSeconds: r1(mineTotal),
+          othersSeconds: r1(others),
+          visitors: visitorList.filter((v) => v.others > 0).length,
+          mineVisitors: visitorList.filter((v) => v.mine > 0).length,
+          /* Every address with a segment. `visitors` and `mineVisitors` can
+             overlap, so the panel needs this one when it shows my reading too
+             — otherwise MINE SHOWN would count my own address as nobody. */
+          allVisitors: visitorList.length,
+          capped: rows.length >= CAP,
+          pages: pageList,
+          byVisitor: visitorList,
+        },
+      });
+    }
+
     /* Telling one address apart from another: `patch: { ip, mine }` marks an
        address as the owner's (or takes it back). Both the address list and
        every visit already recorded under it move at once, so a tag never has

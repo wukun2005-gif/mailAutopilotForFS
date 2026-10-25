@@ -13,7 +13,7 @@
      · see the knowledge base and the last few answers, with latency and model
    ══════════════════════════════════════════════════════════════════════════ */
 
-const STATE = { config: {}, models: [], sources: [], knowledge: null, answers: null, views: null, showMine: false };
+const STATE = { config: {}, models: [], sources: [], knowledge: null, answers: null, views: null, dwell: null, showMine: false };
 
 /* Timestamps arrive as UTC; the owner reads them in CST (+08), so the shift
    lives here rather than in three places. */
@@ -91,6 +91,18 @@ export function mount({ config, deckId }) {
 
   function render() {
     body.innerHTML = '';
+
+    /* Readers read time, not counts: 3:20 on one page says more than nine
+       loads across the deck. Both the per-page chart and the per-address
+       lines use the same formatter and the same MINE rule, which is why they
+       are resolved once here rather than inside each block. */
+    const mmss = (s2) => {
+      const t = Math.round(Number(s2) || 0);
+      return t >= 60 ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : `${t}s`;
+    };
+    const dw = STATE.dwell;
+    const showMineD = !!STATE.showMine;
+    const dwValue = (g) => (showMineD ? g.seconds : g.others);
 
     /* ── AI answering on/off ── */
     const on = !!STATE.config.enabled;
@@ -242,7 +254,81 @@ export function mount({ config, deckId }) {
         /* Older visits the server never sent. How many of them were mine is
            unknown when my own visits are hidden, so this stays a bare note. */
         else if (p.visitsCapped) sub(`…older visits not listed`);
+
+        /* What this address actually read, page by page. The visit lines
+           above say when they came; this says where the time went, which is
+           the question the owner has after seeing somebody came back three
+           days running. Shares are taken against this visitor's own visible
+           total, not the server's, so the MINE toggle applies here too. */
+        const dv = ((dw && dw.byVisitor) || []).find((x) => x.ip === p.key);
+        const readPages = dv ? (dv.pages || []).filter((g) => showMineD || g.others > 0) : [];
+        if (readPages.length) {
+          const dvTotal = readPages.reduce((sum, g) => sum + dwValue(g), 0);
+          sub(`read ${mmss(dwValue(dv))} · top pages`);
+          readPages.slice(0, 4).forEach((g) => {
+            const line = document.createElement('div');
+            line.className = 'asub adwpage';
+            const share = dvTotal > 0 ? Math.round(100 * dwValue(g) / dvTotal) : 0;
+            line.textContent = `${g.title || g.key} — ${mmss(dwValue(g))} · ${share}%`;
+            body.appendChild(line);
+          });
+        }
       });
+    }
+
+    /* ── attention: which pages held the reader ──
+       The bar is the share of everything read in the visible set, so the
+       chart answers "which page do people actually care about" without a
+       mental division, and it still adds to 100% when the MINE toggle flips.
+       Backup pages stay in the list but are tagged: they are opened rarely,
+       and one long read of an appendix would otherwise sit at the top and
+       mean nothing. */
+    sec('attention — how long each page held');
+    if (!dw) {
+      sub('loading…');
+    } else if (!dw.segments) {
+      sub('nothing recorded yet · a segment is sent every 15s and when the tab closes');
+    } else {
+      const pageRows = (dw.pages || []).filter((g) => dwValue(g) > 0);
+      const readTotal = pageRows.reduce((sum, g) => sum + dwValue(g), 0);
+      /* allVisitors, not visitors: when my reading is shown, the visitor-only
+         count reads "0 visitors" next to a chart full of time. */
+      const seen = showMineD ? (dw.allVisitors ?? dw.visitors + dw.mineVisitors) : dw.visitors;
+      sub(`${mmss(readTotal)} read · ${seen} visitor${seen === 1 ? '' : 's'}${showMineD ? ` · incl. mine (${mmss(dw.mineSeconds)})` : ''}${dw.capped ? ' · newest 5,000 segments' : ''}`);
+      if (!readTotal) {
+        sub(showMineD ? 'no segments yet' : 'no segments from visitors yet');
+      }
+      pageRows.slice(0, 10).forEach((g) => {
+        const seconds = dwValue(g);
+        const share = readTotal > 0 ? seconds / readTotal : 0;
+        const line = document.createElement('div');
+        line.className = 'adwell';
+        line.title = `${g.title || g.key} · ${mmss(seconds)} · ${Math.round(share * 100)}% of time read` +
+          ` · ${g.visitors} visitor(s) · ~${mmss(g.avg)} per visit${g.backup ? ' · backup page' : ''}`;
+        const name = document.createElement('div');
+        name.className = 'adwelln';
+        name.textContent = `${g.index + 1}. ${g.title || g.key}`;
+        if (g.backup) {
+          const b = document.createElement('em');
+          b.textContent = 'backup';
+          name.appendChild(b);
+        }
+        const track = document.createElement('div');
+        track.className = 'abar';
+        const fill = document.createElement('i');
+        /* 2% floor: a page somebody did read should leave a visible mark,
+           otherwise the tail of the chart is indistinguishable from zero. */
+        fill.style.width = Math.max(2, Math.round(share * 100)) + '%';
+        track.appendChild(fill);
+        const num = document.createElement('div');
+        num.className = 'adwv';
+        num.textContent = `${mmss(seconds)} · ${Math.round(share * 100)}%`;
+        line.appendChild(name);
+        line.appendChild(track);
+        line.appendChild(num);
+        body.appendChild(line);
+      });
+      if (pageRows.length > 10) sub(`…and ${pageRows.length - 10} more pages`);
     }
 
     /* ── recent answers ── */
@@ -293,6 +379,15 @@ export function mount({ config, deckId }) {
          the rest of the panel is still worth reading. */
       admin('views').then((res) => {
         STATE.views = res.views || null;
+        render();
+      }).catch(() => { /* keep the placeholder line */ });
+
+      /* Attention rides on its own call for the same reason as the view log:
+         a slow segment query must not hold the rest of the panel. When it
+         fails, the section keeps saying "loading…" rather than showing stale
+         numbers as if they were current. */
+      admin('dwell', { deckId }).then((res) => {
+        STATE.dwell = res.dwell || null;
         render();
       }).catch(() => { /* keep the placeholder line */ });
     } catch (e) {

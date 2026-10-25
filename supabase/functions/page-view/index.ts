@@ -128,6 +128,75 @@ Deno.serve(async (req) => {
     } catch (_) { /* logged unmarked rather than not logged */ }
   }
 
+  /* ── a batch of page segments rather than a load ──
+     Same request, same identity resolution above; what changes is the table
+     it lands in. The deck buffers one segment per page and sends them every
+     15 seconds plus once on the way out, so this is three or four calls per
+     visit instead of one per page.
+
+     A duplicate delivery must not count twice, so the batch is written with
+     `resolution=ignore-duplicates` against the unique (visit_id, seq) index.
+     That is also why the client never reuses a seq: the number is the
+     idempotency key, not a counter to be repaired. */
+  if (Array.isArray(body.dwell)) {
+    const visitId = String(body.visitId ?? "").slice(0, 120);
+    if (!visitId) return json({ ok: false, error: "visitId is required" }, 200);
+
+    const rows: Record<string, unknown>[] = [];
+    for (const raw of (body.dwell as unknown[]).slice(0, 60)) {
+      const seg = (raw ?? {}) as Record<string, unknown>;
+      const seq = Number(seg.seq);
+      if (!Number.isFinite(seq) || seq < 0 || seq > 100000) continue;
+      const seconds = Number(seg.seconds);
+      const index = Number(seg.pageIndex);
+      rows.push({
+        visit_id: visitId,
+        seq: Math.trunc(seq),
+        deck_id: String(body.deckId ?? "default").slice(0, 120),
+        page_key: String(seg.pageKey ?? "").slice(0, 64) || null,
+        page_index: Number.isFinite(index) ? Math.trunc(index) : null,
+        page_title: String(seg.pageTitle ?? "").slice(0, 160) || null,
+        backup: seg.backup === true,
+        /* Clamped, not rejected: a clock that jumped or a tab that was
+           throttled should not be able to own the average. */
+        seconds: Number.isFinite(seconds) ? Math.min(3600, Math.max(0, Math.round(seconds * 10) / 10)) : 0,
+        ip: ip.slice(0, 60) || null,
+        country_code: countryCode.slice(0, 8) || null,
+        country: country.slice(0, 80) || null,
+        client_id: typeof body.clientId === "string" ? body.clientId.slice(0, 80) : null,
+        owner,
+      });
+    }
+    if (!rows.length) return json({ ok: true, written: 0 }, 200);
+
+    try {
+      /* on_conflict is not optional. PostgREST resolves `ignore-duplicates`
+         against the primary key unless told otherwise, and the primary key here
+         is a generated uuid — so without naming (visit_id, seq) the duplicate
+         fails the unique index with a 409 instead of being dropped. */
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/deck_page_dwell?on_conflict=visit_id,seq`, {
+        method: "POST",
+        headers: {
+          apikey: SERVICE_KEY,
+          Authorization: `Bearer ${SERVICE_KEY}`,
+          "Content-Type": "application/json",
+          Prefer: "resolution=ignore-duplicates,return=minimal",
+        },
+        body: JSON.stringify(rows),
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!res.ok) return json({ ok: false, status: res.status, detail: (await res.text()).slice(0, 300) }, 200);
+    } catch (e) {
+      /* A lost segment is not an error the deck may see, and the client does
+         not retry it: the batch is emptied before the request is made, so the
+         worst case is one 15-second gap. Holding unsent segments until a
+         later tick would grow the buffer for the rest of the session on a
+         network that never recovers. */
+      return json({ ok: false, error: String(e).slice(0, 200) }, 200);
+    }
+    return json({ ok: true, written: rows.length }, 200);
+  }
+
   const row = {
     deck_id: String(body.deckId ?? "default").slice(0, 120),
     path: typeof body.path === "string" ? body.path.slice(0, 300) : null,
