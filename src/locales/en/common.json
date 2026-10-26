@@ -2,7 +2,8 @@
   "app": {
     "title": "Email Autopilot",
     "subtitle": "Usability prototype — Larkspur Bank (fictional institution and data)",
-    "bank": "Larkspur Bank"
+    "bank": "Larkspur Bank",
+    "disclaimer": "Personal prototype. Not affiliated with, endorsed by, or sponsored by any company. Fictional bank and data. Not legal or compliance advice."
   },
   "nav": {
     "customer": "Customer",

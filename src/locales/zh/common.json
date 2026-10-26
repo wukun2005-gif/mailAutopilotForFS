@@ -2,7 +2,8 @@
   "app": {
     "title": "邮件自动工作流",
     "subtitle": "可用性原型 — Larkspur Bank（虚构机构与数据）",
-    "bank": "Larkspur Bank"
+    "bank": "Larkspur Bank",
+    "disclaimer": "个人原型。与任何公司均无隶属、背书或赞助关系。银行与数据均为虚构。不构成法律或合规建议。"
   },
   "nav": {
     "customer": "客户邮件",
