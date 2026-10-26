@@ -249,7 +249,7 @@ table.rvlog td:first-child{white-space:nowrap;font-weight:700;color:#5b21b6}
   <div class="meta">
     <div class="m"><div class="k">版本 / 日期</div><div class="v">v0.3 审阅版 · 2026-10-06 <span class="rv add" title="v0.3 新增设计时智能层 M12（放权提名/浪板/政策编译器/可预防来信/回信后果预览/意图发现）与公平性、非目标、风险配套；依据 backlog.html（评审合并档）">v0.3 新增</span><br><span class="small">v0.2 审阅版 · 2026-09-28；v0.1 草案 · 2026-09-27</span></div></div>
     <div class="m"><div class="k">文档状态</div><div class="v">需求草案 · 待评审</div></div>
-    <div class="m"><div class="k">产品形态</div><div class="v">CXA 之上的 FS 邮件垂直层</div></div>
+    <div class="m"><div class="k">产品形态</div><div class="v">agent 平台之上的 FS 邮件垂直层</div></div>
     <div class="m"><div class="k">关联文档</div><div class="v">产品定位调研 v0.4.4</div></div>
   </div>
 </header>
@@ -259,7 +259,7 @@ table.rvlog td:first-child{white-space:nowrap;font-weight:700;color:#5b21b6}
 <h2><span class="no">00</span>文档信息与摘要</h2>
 
 <h3>这份文档是什么</h3>
-<p>本 PRD 定义 <b>Email Autopilot for Financial Services（下称"本产品"）</b>的目标用户、范围、功能需求、验收标准、发布节奏与非功能要求。产品定位为在既有 CXA（Customer Experience Automation）平台能力之上构建的<b>金融服务业（FS，Financial Services）邮件垂直层</b>：不重造联络中心平台与 agent runtime，而是补上金融邮件场景特有的受监管意图识别、法定时钟、身份保障放权、争议受理与邮件攻击面防护。</p>
+<p>本 PRD 定义 <b>Email Autopilot for Financial Services（下称"本产品"）</b>的目标用户、范围、功能需求、验收标准、发布节奏与非功能要求。产品定位为在既有 agent 平台（Customer Experience Automation）能力之上构建的<b>金融服务业（FS，Financial Services）邮件垂直层</b>：不重造联络中心平台与 agent runtime，而是补上金融邮件场景特有的受监管意图识别、法定时钟、身份保障放权、争议受理与邮件攻击面防护。</p>
 
 <h3>一页摘要</h3>
 <div class="table-wrap"><table class="fixed narrow">
@@ -295,9 +295,9 @@ table.rvlog td:first-child{white-space:nowrap;font-weight:700;color:#5b21b6}
 <tr><td>11</td><td>纠错·法规</td><td><a href="#fr-11-1">FR-11.1</a><br><a href="#glossary">术语表</a></td><td>留存期改为：Reg E / Reg Z 2 年，BSA / SAR 5 年，另有 legal hold，默认 5 年；FINRA 17a-4 只适用于券商，不再作为依据。新增 AC4：legal hold 与 SAR 卷宗访问限制</td><td>v0.1 用 FINRA 作依据，但目标客户是银行和信用社</td></tr>
 <tr><td>12</td><td>纠错·法规</td><td><a href="#fr-10-2">FR-10.2</a><br><a href="#fr-10-3">FR-10.3</a></td><td>AI 身份披露的依据改为 Utah AIPA（SB 226 修订，2025-05-07 生效）+ UDAAP；EU AI Act Art.50 只在进入欧盟时适用；SB 1001 不适用；策略定为一律披露。FR-10.3 的引用改为 CFPB 2023-06 Issue Spotlight（不是规则）、FCA Consumer Duty（英国参照）、Moffatt v. Air Canada（2024 BCCRT 149）</td><td>原文引用的法规和适用范围不准确</td></tr>
 <tr><td>13</td><td>一致性</td><td><a href="#fr-11-5">FR-11.5</a><br><a href="#problem">§1.3</a></td><td>FR-11.5 AC3 的交叉引用改为 Data Cloud（§10.1），FR-4.6 是连接器；§1.3 的市场空白收窄为 dispute“受理侧”全流程</td><td>原交叉引用指错了；“全流程”的说法超出了产品边界（裁决在 R4，归人工），也超出了证据能支撑的范围</td></tr>
-<tr><td>14</td><td>补强新增</td><td><a href="#vision">§2.1</a><br><a href="#risks">§12.1</a></td><td>补竞争格局：Glia（700+ 银行 / 信用社；2026-03-12 推出合同担保；2026-07-21 推出 Strict / Rephrase / Compose 三种模式，担保只覆盖 Strict；未见邮件渠道证据）；Salesforce + Fin（$3.6B，2026-09-10 交割）；定位句 “They govern what the AI says, topic by topic. We govern what it says, does, and to whom — inside every email.”</td><td>依据调研报告 v0.2，回答“为什么是 Talkdesk、为什么是现在”</td></tr>
+<tr><td>14</td><td>补强新增</td><td><a href="#vision">§2.1</a><br><a href="#risks">§12.1</a></td><td>补竞争格局：Glia（700+ 银行 / 信用社；2026-03-12 推出合同担保；2026-07-21 推出 Strict / Rephrase / Compose 三种模式，担保只覆盖 Strict；未见邮件渠道证据）；Salesforce + Fin（$3.6B，2026-09-10 交割）；定位句 “They govern what the AI says, topic by topic. We govern what it says, does, and to whom — inside every email.”</td><td>依据调研报告 v0.2，回答“为什么是这款产品、为什么是现在”</td></tr>
 <tr><td>15</td><td>补强新增</td><td><a href="#fr-1-1">FR-1.1</a><br><a href="#fr-5-2">FR-5.2</a></td><td>邮件卫生：识别 RFC 3834 Auto-Submitted、X-Autoreply 头和退信，每个线程 24 小时内 AI 邮件不超过 3 封（假设）。回复时剥离不在档的 CC/BCC 地址，并规定 Reply-To 的处理规则</td><td>防止自动回复互相触发形成邮件风暴，也防止账户信息泄露给抄送方</td></tr>
-<tr><td>16</td><td>补强新增</td><td><a href="#fr-9-6">FR-9.6</a></td><td>新增 P1 扩展项：渠道无关的 FS 资产，一次建设，同时服务语音和邮件。4 条 AC：接口不含邮件专属字段、以各渠道收到通知的时间戳起钟；检测器在通话转写上运行；跨渠道同一争议只有一个时钟；口头通知后的书面确认按 (b)(2) 处理</td><td>把 Talkdesk 的语音存量转化为邮件的护城河。同一争议电话、邮件各起一个钟是常见合规缺陷</td></tr>
+<tr><td>16</td><td>补强新增</td><td><a href="#fr-9-6">FR-9.6</a></td><td>新增 P1 扩展项：渠道无关的 FS 资产，一次建设，同时服务语音和邮件。4 条 AC：接口不含邮件专属字段、以各渠道收到通知的时间戳起钟；检测器在通话转写上运行；跨渠道同一争议只有一个时钟；口头通知后的书面确认按 (b)(2) 处理</td><td>把平台的语音存量转化为邮件的护城河。同一争议电话、邮件各起一个钟是常见合规缺陷</td></tr>
 <tr><td>17</td><td>补强新增</td><td><a href="#release">§11.1</a><br><a href="#release">§11.4</a><br><a href="#release">§11.5</a></td><td>§11.1：补 FDIC 口径，资产 $5B–150B 的在营受保机构 262 家（BankFind，2026-09-25）；费用行注明“平台视角”。§11.4：补 ROI 拆解（base case 净值约 $268 万 ≈ 32 FTE）、两种分母口径（51 万封 → 35%；60 万封全量 → 约 30%），并注明 $8/封是汇总估算。新增 §11.5 Go / No-go 表：Trust 一票否决、价值、客户侧、运营承载、商务，三方签字</td><td>让 ROI 可以复算、经得起质询；让试点结束时的决策有明确门槛</td></tr>
 <tr><td>18</td><td>补强新增</td><td><a href="#metrics">§4.2</a><br><a href="#nfr">§9</a><br><a href="#risks">§12.1</a></td><td>新增护栏：受监管检测延迟 P99 ≤ 15 分钟；“请致电”结尾率（基线 22%）。NFR 新增单位经济：单个自主结案成本 ≤ 按结果计费单价的 20%（$1.5/件时 ≤ $0.30，假设）。新增风险：step-up 被客户当成钓鱼（完成率 < 40% 触发复盘）</td><td>补上 v0.1 缺失的时延、体验和成本三类护栏</td></tr>
 <tr><td>19</td><td>核实·补注</td><td><a href="#risks">§12.1</a><br><a href="#release">§11.2</a><br><a href="#risks">§12.3</a><br><a href="#model">§6.2 I2</a><br><a href="#fr-2-1">FR-2.1</a><br><a href="#fr-2-2">FR-2.2</a></td><td>2026-09-28 逐项外部核实结果写入正文：1) NCUA 信用联社家数 4,250 → 4,214（2026Q2 季报），合计 8,481 → 8,445；2) 同资产段（$5B–150B）信用联社家数注明 NCUA 自 2025Q4 季报停发资产分段家数，记下最后可用分段（$1B–$10B 433 家、2025Q2；&gt;$10B 20 家、2024 数据）与实查路径（NCUA Custom Data Query）；3) §12.3 的 20 个工作日 / 90 天延长分支条件对照 eCFR 12 CFR 1005.11(c)(3) 原文逐款核实一致，待决的只剩“行内是否启用”；4) 30 天联系方式变更窗口补公开参照 16 CFR 681.2(c)（地址变更验证窗），OTP 10 分钟补 NIST SP 800-63B 参照（非邮寄确认码最长 10 分钟），两项仍标假设；5) 48 小时一次性链接、每线程 24 小时 ≤ 3 封、单件成本 ≤ $0.30、标注约 60 小时四项经外部检索无行业标准或公开基准可依，维持假设</td><td>本轮为“核实 PRD 内未核实信息”，不是文档自检；依据 eCFR 1005.11、eCFR 681.2、NCUA 2025Q2/2025Q4/2026Q1/2026Q2 季报、NIST SP 800-63B、Arnold Ventures 2025 报告</td></tr>
@@ -340,7 +340,7 @@ table.rvlog td:first-child{white-space:nowrap;font-weight:700;color:#5b21b6}
 
 <h3>1.3 市场时机</h3>
 <ul>
-<li><b>平台能力已就位</b>：自主邮件处理（Autopilot email，2026-02 GA）、跨系统确定性编排（Automation Flows）、上线前仿真与上线后观测（Agent Builder / CXA Operations Center）、FS 核心系统连接器（Fiserv / FIS / Jack Henry 与 Q2 / Candescent / Alkami，2025-04）均已发布——本产品是在这些能力之上做 FS 邮件垂直层，不是另起炉灶。</li>
+<li><b>平台能力已就位</b>：自主邮件处理（Autopilot email，2026-02 GA）、跨系统确定性编排（Automation Flows）、上线前仿真与上线后观测（Agent Builder / Agent Operations Center）、FS 核心系统连接器（Fiserv / FIS / Jack Henry 与 Q2 / Candescent / Alkami，2025-04）均已发布——本产品是在这些能力之上做 FS 邮件垂直层，不是另起炉灶。</li>
 <li><b>需求侧信任缺口最大</b>：同一份 2026 行业调研中，98% 机构已部署 AI、仅 15% 做到端到端跨系统解决，52% 把"对 AI 决策的信任"列为首要顾虑，仅 5% 能量化 AI 的业务影响 <span class="badge b-fact">事实</span>（全行业全渠道口径，非 FS 邮件专属）。</li>
 <li><b>竞争窗口</b>：30 余家 CCaaS / CRM / AI 厂商中，公开材料未见任何一家跑通"仅邮件渠道、经核验、覆盖 dispute <span class="rvt">受理侧全流程（进件识别、起钟、回执、材料、临时贷记提醒）</span><span class="rv" title="v0.1 写“dispute 全周期”，与本文 Non-goals（裁决永远人做）自相矛盾">v0.2 修订</span>"的自主结案；滩头市场（中型银行/信用联社）的 FS 专科对手（Glia、Eltropy、interface.ai）公开材料以 voice/chat/网点为主，未见 email 专项。窗口判断为 12–18 个月 <span class="badge b-ana">分析</span>。</li>
 </ul>
@@ -355,7 +355,7 @@ table.rvlog td:first-child{white-space:nowrap;font-weight:700;color:#5b21b6}
 
 <h3>2.1 愿景与定位</h3>
 <p><b>愿景（Vision）</b>：让每一封金融客服邮件从到达那一刻起，就被当作一个有法定时钟、有身份分级、有完整卷宗的案件来办——AI 承担全部可确定性的劳动，银行政策通过可配置规则划清边界，人只在有后果的判断点上介入。</p>
-<p><b>定位（Positioning）</b>：长在 CXA 平台里的 <b>FS 邮件垂直层</b>。对客是"能把事办完的数字案件员"（case worker, not chatbot）；对内是"像受监管员工一样被治理的 AI 员工"（governed like a regulated employee）；对平台是"一次构建、语音与邮件共用"的 FS agent 资产（build once, serve voice + email）。</p>
+<p><b>定位（Positioning）</b>：长在 agent 平台里的 <b>FS 邮件垂直层</b>。对客是"能把事办完的数字案件员"（case worker, not chatbot）；对内是"像受监管员工一样被治理的 AI 员工"（governed like a regulated employee）；对平台是"一次构建、语音与邮件共用"的 FS agent 资产（build once, serve voice + email）。</p>
 <div class="rvbox"><span class="ct">v0.2 新增：与两类对手的一句话区分</span>对 <b>Glia</b>（滩头 FS 专科，700+ 银行/信用联社；2026-03 把“零幻觉、注入零影响”写进合同，2026-07-21 推出按 topic 配置的 Strict / Rephrase / Compose 三档回答模式，担保原文写明覆盖 Strict）：<i>They govern what the AI says, topic by topic. We govern what it says, does, and to whom — inside every email.</i> 对 <b>Salesforce + Fin</b>（$3.6B 收购，2026-09-10 交割，横向邮件 resolution 进入最大的 CRM <span class="badge b-fact">事实</span> 对手信息）：<span class="badge b-ana">分析</span> 区分方式 —— 不拼通用结案率，拼受监管义务（时钟、披露、身份）与核心银行执行深度，外加与语音、质检、录音同一套治理。<span class="rvt">承诺也追到账：竞品治理 AI 说什么；我们还保证它<b>说出口的时间一定被追到兑现</b>（FR-1.5 对客承诺的自动登记与兑现追踪）——与本框定位句同源，不另立叙事。</span><span class="rv add" title="差异点延伸并入定位句：D2 向对客文案侧的延伸，接进 Trust 指标，风险论据用既有 UDAAP / Air Canada 引用">v0.2 新增</span> “build once”的需求承接见 FR-9.6。</div>
 
 <div class="arch">
@@ -376,7 +376,7 @@ table.rvlog td:first-child{white-space:nowrap;font-weight:700;color:#5b21b6}
 <li><b>The clock starts at the inbox.</b> 受监管意图进件即识别、即起钟，哪怕它只是多意图邮件里的半句话。</li>
 <li><b>安全不靠检测器聪明，靠危险动作够不到。</b> 纵深防御 + 工具签名层白名单；R3 动作组合在邮件渠道根本不存在可调用的函数。</li>
 <li><b>Degrade, don't halt.</b> 置信不足或护栏不通过时自动改道人工，案件不允许中途断线、沉尸队列。</li>
-<li><b>Building on CXA.</b> 平台已有的（观测、评测、编排、连接器、工作台、反欺诈）一律复用并明确标注，不把平台能力包装成新发明。</li>
+<li><b>Building on the agent platform.</b> 平台已有的（观测、评测、编排、连接器、工作台、反欺诈）一律复用并明确标注，不把平台能力包装成新发明。</li>
 <li class="rvrow"><b>Runtime is deterministic; design-time is where AI proposes.（运行时守规矩，设计时提规矩。）</b><span class="rv add" title="v0.3 核心主张，见 §6.6 与 M12">v0.3 新增</span> 运行时（每一封信怎么处理）由规则引擎与锁定模板决定，LLM 不进任何决策路径；AI 的 WoW 空间在设计时——谁写规则、谁提名放权、谁发现新 intent、谁看见浪。三句操作原则：<b>AI 提名，证据答辩，人类授予</b>；<b>人签 diff，不签每封信</b>（每天批 1,000 封信必然橡皮图章，每周签 3 个带证据的 diff 不会）；新能力的产物全部是可回测、可签字、可回滚的配置 diff，直接流进既有闸门，不另造治理。</li>
 <li class="rvrow"><b>The ratchet: tightening is immediate and time-boxed; loosening earns its way.（棘轮原则。）</b><span class="rv add" title="v0.3，FR-12.2 当日 RIL 调整的硬约束">v0.3 新增</span> 当日应急只许收紧放权（如浪期间临时 L3→L2），即时生效且必须带自动到期时间；任何放宽一律走 backtest → shadow → 双签；政策内容改动无论松紧都双签。</li>
 </ol>
@@ -858,7 +858,7 @@ table.rvlog td:first-child{white-space:nowrap;font-weight:700;color:#5b21b6}
 <li>AC3：Autonomy Readiness Report 自动生成（样本量、召回/精确率、后悔率、时钟达成、对抗结果），业务与合规双签后生效。</li>
 <li>AC4：稀有意图（90 天内攒不够毕业样本量）界面明确标注"不可毕业"，不提供 L3 申请入口，可走 FR-3.5 证书路径或停留 L2。</li>
 </ul>
-<div class="fr-m">依赖：FR-9.4 回测台、平台评测能力（CXA Operations Center Evaluation）。</div>
+<div class="fr-m">依赖：FR-9.4 回测台、平台评测能力（Agent Operations Center Evaluation）。</div>
 </div></div>
 
 <div class="fr" id="fr-3-4">
@@ -1372,13 +1372,13 @@ table.rvlog td:first-child{white-space:nowrap;font-weight:700;color:#5b21b6}
 <li>AC4：提名依据（样本范围、改稿 diff 聚类、四证明数值）、审批人、签字时间、后续 shadow 与降级记录全部进 WORM（FR-11.1）；被拒提名记录拒绝理由，30 天限频窗口对同一 intent×规则块生效。</li>
 <li>AC5：稀有意图（90 天攒不够 §6.3 样本量）不出提名、只出“样本不足”观测报告；提名不得通过缩短 shadow、降低门槛来加速。</li>
 </ul>
-<div class="fr-m">依赖：FR-3.2/3.3/3.4、FR-7.3（改稿与审批回流）、FR-9.4、FR-11.1、FR-12.7；平台映射：Builder graduation 台 + Data Cloud 历史案件 + CXA 评测回放。非目标：不自动晋升、不提名 R3/R4、不向客户呈现、不做跨租户提名。</div>
+<div class="fr-m">依赖：FR-3.2/3.3/3.4、FR-7.3（改稿与审批回流）、FR-9.4、FR-11.1、FR-12.7；平台映射：Builder graduation 台 + Data Cloud 历史案件 + agent 平台评测回放。非目标：不自动晋升、不提名 R3/R4、不向客户呈现、不做跨租户提名。</div>
 </div></div>
 
 <div class="fr" id="fr-12-2">
 <div class="fr-h"><span class="fid">FR-12.2</span><b>Wave Board（浪板：群体态势与处置）★2</b><span class="prio p1">P1</span><span class="tag t-ext">扩展</span></div>
 <div class="fr-b">
-<p class="fd">Supervisor 新增 Waves tab：对时间窗内来信做语义聚类，发现传统按 intent 路由看不见的“邮件浪”——大量措辞不同但指向同一根因的信。顶部是处理漏斗（到达 / 已分诊 / 等客户 / 等审批 / 已办结）+ PSI + 可预防来信率（FR-12.4）；下方按 P0/P1/P2 列浪并给处置动作。<b>Thread is the case; a wave is a case of cases.</b> 平台映射：CXA Operations Center 看浪、Data Cloud 扫户、Automation Flows 执行。</p>
+<p class="fd">Supervisor 新增 Waves tab：对时间窗内来信做语义聚类，发现传统按 intent 路由看不见的“邮件浪”——大量措辞不同但指向同一根因的信。顶部是处理漏斗（到达 / 已分诊 / 等客户 / 等审批 / 已办结）+ PSI + 可预防来信率（FR-12.4）；下方按 P0/P1/P2 列浪并给处置动作。<b>Thread is the case; a wave is a case of cases.</b> 平台映射：Agent Operations Center 看浪、Data Cloud 扫户、Automation Flows 执行。</p>
 <p class="fsc"><b>用户场景</b></p>
 <ul class="sc">
 <li><b>P0 负面浪（示意）</b>：20 分钟内 38 封措辞各异的拒付/冻卡信指向同一 BIN 段。主管一键执行<b>收紧包</b>（全部是收紧动作，可即时生效）：发送锁定的“已知事件安抚”模板（只陈述已知问题、不猜原因、不许诺时间）、向卡运开处置工单、受影响 intent 临时 L3→L2 共 24 小时（自动到期恢复）。放宽动作（暂停费用/催收通知）只能生成提议、走人批。每一封信的 Reg E 错误通知照样逐封起钟——浪不替代逐封法定义务。</li>
@@ -1533,7 +1533,7 @@ table.rvlog td:first-child{white-space:nowrap;font-weight:700;color:#5b21b6}
 <tr><td>Autopilot（含 email 渠道）</td><td>自主理解、工具调用、对客连续性</td><td>FS 意图体系、放权矩阵、受监管检测</td></tr>
 <tr><td>Automation Flows</td><td>跨天案件状态机、定时器、审批节点、saga</td><td>案件状态契约、Reg E/Z 时钟包、人机唤醒闭环</td></tr>
 <tr><td>Agent Builder</td><td>SOP 吸收、护栏生成、上线前验证</td><td>FS 监管基线包、矩阵配置 UI、就绪报告</td></tr>
-<tr><td>CXA Operations Center</td><td>Observability / Evaluation / 队列</td><td>时钟看板、欺诈隔离队列、双向后悔率</td></tr>
+<tr><td>Agent Operations Center</td><td>Observability / Evaluation / 队列</td><td>时钟看板、欺诈隔离队列、双向后悔率</td></tr>
 <tr><td>FS AI Agents 连接器（2025-04 起）</td><td>Fiserv / FIS / Jack Henry / Q2 / Candescent / Alkami</td><td>邮件场景工具白名单与风险声明</td></tr>
 <tr><td>agent workspace / Copilot</td><td>坐席工作台、草稿辅助</td><td>零冷启动交接包、disputes 卷宗视图</td></tr>
 <tr><td>Data Cloud</td><td>客户上下文、跨渠道案件归并</td><td>VARR 重复接触判定口径</td></tr>
@@ -1542,7 +1542,7 @@ table.rvlog td:first-child{white-space:nowrap;font-weight:700;color:#5b21b6}
 <ul>
 <li><b>不重造 runtime</b>：持久性、定时器、幂等、人机断点由平台 runtime/Flows 提供；若平台能力缺口（如跨天唤醒、dead-letter）经评估不满足 FR-4.x 验收，本产品提出平台需求而非自建旁路。</li>
 <li><b>银行侧依赖（试点启动条件）</b>：核心/数字平台连接器可用；IAM/OTP 网关或 secure message 支持 step-up；法务/合规提供 Reg E/Z 期限口径、锁定模板、SAR 流程；历史邮件导出授权。</li>
-<li><b>平台侧核验能力（2026-09-27 逐页查 Talkdesk 官方文档）</b>：<b>已有</b> —— Studio 的 Authenticate Voice / Enroll Voice（声纹，<b>仅语音渠道</b>）；Phone Validation（语音 + 2025-10-03 起扩至 SMS/WhatsApp）；<b>Email Validator (Digital)</b>（[Preview] 2026-08-10，输出邮箱地址<b>风险分</b>，≥85% High-risk / ≥75% Suspicious，可作 FR-2.1 输入信号之一但<b>不等于身份证明</b>）；FS Banking 外呼 blueprint 的 OTP Authentication Handler（原文 "at the start of the call"）；AI Agent Platform 支持把自建的 identity verification agent 排在路由最前。<b>查无实据</b> —— 邮件渠道内的同线程 step-up 闭环（发短时效链接 → 网银登录/OTP → 回原案件续跑）：<b>Autopilot Release Notes 正文 18,100 字符内 authenticat / verif / OTP / passcode / identit / email 命中全 0</b>；AI Agent Platform Release Notes（21,663 字符）同组关键词 0 次；Studio 组件全清单（53 项）<b>无 email/digital 的 Authenticate 组件</b>。<b>用词撞车（对外须防）</b> —— Talkdesk 官方的 "Email Authentication" 指对邮箱地址做背景调查（Email Validation: Overview，2026-09-08 发布 / 09-10 更新），<b>不是</b>证明"发件人=账户本人"：材料里只能写"平台没有邮件线程内的 step-up 闭环"，<b>不得</b>写成"平台没有 email authentication"。结论：<b>FR-2.2 标"新建"成立</b>，缺口是邮件渠道的编排闭环，不是 OTP 发送能力本身；Email Validator 免费 Preview 期至 2026-08-30（已过），计费口径 <span class="badge b-todo">待核实</span>。</li>
+<li><b>平台侧核验能力（2026-09-27 逐页查平台厂商官方文档）</b>：<b>已有</b> —— Studio 的 Authenticate Voice / Enroll Voice（声纹，<b>仅语音渠道</b>）；Phone Validation（语音 + 2025-10-03 起扩至 SMS/WhatsApp）；<b>Email Validator (Digital)</b>（[Preview] 2026-08-10，输出邮箱地址<b>风险分</b>，≥85% High-risk / ≥75% Suspicious，可作 FR-2.1 输入信号之一但<b>不等于身份证明</b>）；FS Banking 外呼 blueprint 的 OTP Authentication Handler（原文 "at the start of the call"）；AI Agent Platform 支持把自建的 identity verification agent 排在路由最前。<b>查无实据</b> —— 邮件渠道内的同线程 step-up 闭环（发短时效链接 → 网银登录/OTP → 回原案件续跑）：<b>Autopilot Release Notes 正文 18,100 字符内 authenticat / verif / OTP / passcode / identit / email 命中全 0</b>；AI Agent Platform Release Notes（21,663 字符）同组关键词 0 次；Studio 组件全清单（53 项）<b>无 email/digital 的 Authenticate 组件</b>。<b>用词撞车（对外须防）</b> —— 平台厂商官方的 "Email Authentication" 指对邮箱地址做背景调查（Email Validation: Overview，2026-09-08 发布 / 09-10 更新），<b>不是</b>证明"发件人=账户本人"：材料里只能写"平台没有邮件线程内的 step-up 闭环"，<b>不得</b>写成"平台没有 email authentication"。结论：<b>FR-2.2 标"新建"成立</b>，缺口是邮件渠道的编排闭环，不是 OTP 发送能力本身；Email Validator 免费 Preview 期至 2026-08-30（已过），计费口径 <span class="badge b-todo">待核实</span>。</li>
 <li><b>商业依赖</b>：AI add-on 与按结果计费（per-resolution）报价未公开 <span class="badge b-todo">待核实</span>，试点商务条款另议；行业已有 $0.99–$2.00/resolution 公开口径可作谈判参照；无论最终采用何种计费，resolution 级计量与对账数据按 FR-11.5 先行采集。</li>
 </ul>
 </section>
@@ -1561,7 +1561,7 @@ table.rvlog td:first-child{white-space:nowrap;font-weight:700;color:#5b21b6}
 <tr><td><b>大盘 TAM / CAGR</b></td><td>不属于 PRD 内容（不驱动任何需求与验收标准），第三方机构大盘估计与口径说明见产品定位调研报告 §9.1。</td></tr>
 </table></div>
 <h3>11.2 滩头市场</h3>
-<p>首发锁定<b>美国中型银行与信用联社</b>（资产约 $5B–150B、数百至数千坐席）：美国在营 FDIC 投保机构约 4,231 家、NCUA 联邦投保信用联社约 4,214 家 <span class="badge b-fact">事实</span>（NCUA 2026Q2 季报，2026-09-28 更新；FDIC 4,231 家为 2026-09-25 数据），该段普遍保留公共邮箱、受 Reg E 约束、IT 资源有限、对开箱行业包敏感。进入顺序：① 平台语音存量客户的邮件加购（连接器与信任关系已具备）；② 非平台客户以 CXA overlay 方式进入（可走云市场承诺消费渠道）。</p>
+<p>首发锁定<b>美国中型银行与信用联社</b>（资产约 $5B–150B、数百至数千坐席）：美国在营 FDIC 投保机构约 4,231 家、NCUA 联邦投保信用联社约 4,214 家 <span class="badge b-fact">事实</span>（NCUA 2026Q2 季报，2026-09-28 更新；FDIC 4,231 家为 2026-09-25 数据），该段普遍保留公共邮箱、受 Reg E 约束、IT 资源有限、对开箱行业包敏感。进入顺序：① 平台语音存量客户的邮件加购（连接器与信任关系已具备）；② 非平台客户以 agent 平台 overlay 方式进入（可走云市场承诺消费渠道）。</p>
 
 <h3>11.3 阶段时间线（30–45 天可验证试点）</h3>
 <div class="timeline">
@@ -1687,7 +1687,7 @@ table.rvlog td:first-child{white-space:nowrap;font-weight:700;color:#5b21b6}
 <tr><td>VARR</td><td>Verified Autonomous Resolution Rate，经核验自主结案率：本产品主指标，无人工触碰且 14 天（约 10 个工作日）内无重复来件、客户未要求转人、QA 抽检通过的案件 ÷ 全部有效进件（口径见 §4.1）。</td></tr>
 <tr><td>TTR (Time-to-Resolution)</td><td>结案时长：从邮件到达到真正办结的时长（区别于"首次回复时间"）。</td></tr>
 <tr><td>CCaaS</td><td>Contact Center as a Service，云联络中心平台（如本产品所在平台）。</td></tr>
-<tr><td>CXA</td><td>Customer Experience Automation，面向 AI 员工的客户体验自动化层（与面向人的 CCaaS 相对）。</td></tr>
+<tr><td>Agent 平台</td><td>Customer Experience Automation，面向 AI 员工的客户体验自动化层（与面向人的 CCaaS 相对）。</td></tr>
 <tr><td>Autopilot / Copilot</td><td>Autopilot = AI 自主办事；Copilot = AI 在坐席旁边辅助、人来发送。</td></tr>
 <tr><td>Automation Flows</td><td>确定性流程编排：按配置好的步骤跨系统把事走完，持有状态、定时器与审批节点。</td></tr>
 <tr><td>Agent Builder</td><td>管理员配置 AI 员工的工具：导入 SOP、生成护栏、上线前验证。</td></tr>

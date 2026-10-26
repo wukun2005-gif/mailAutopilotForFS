@@ -18,6 +18,7 @@ v0.2-sections/
 ai-memory-research-report.html
 email-autopilot-prototype-dev-plan-v0.1.html
 report-*-text-export.txt
+backlog.html
 
 # 只保留在本地、不进仓库：PPTX / Keynote 那条线的全部遗留（2026-10-03 清理）
 # 注意 deck-html/ 是要发布的浏览器 deck，不受下面任何一条影响
