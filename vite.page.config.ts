@@ -9,7 +9,7 @@
 //   VITE_MOCK_MODE=inpage npx vite build -c vite.page.config.ts
 //   node scripts/inline-single-page.mjs            # → dist-single/index.html
 import { defineConfig } from "vite";
-import baseConfig from "./vite.config";
+import baseConfig from "./vite.config.ts";
 
 export default defineConfig((env) => {
   const cfg = (typeof baseConfig === "function" ? baseConfig(env) : baseConfig) as Record<string, unknown>;
