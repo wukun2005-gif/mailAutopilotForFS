@@ -72,8 +72,13 @@
     "traceBefore": "Email Autopilot files Jane\u2019s first check at I1, listing the identity items that did not pass."
   },
   "email2": {
-    "intake": "Day 0, 08:14: one email, two intents — card delivery status and a $247.18 dispute. Filed on arrival, the Reg E statutory clock starts immediately, without waiting for identity verification.",
-    "detailDenied": "Day 1, the customer asks for the transaction details. Reading account data is R1 and this case is still I2 — the matrix cell reads 'no grant': disclosure is denied, while an app verification prompt is pushed.",
+    "intake": "Day 0, 08:14: one email, two intents — a replacement-card question and a $247.18 dispute.",
+    "cardCell": "First intent: replacement-card delivery. This case sits at I2 and the matrix grants L3 — the reply runs without a human approval.",
+    "cardReply": "The answer lands in the customer's thread: carrier and estimated arrival date.",
+    "intakeReply": "Second intent: the $247.18 dispute. Reg E intake files the case and sends this receipt.",
+    "clockStart": "Filing also starts the Reg E clock on arrival; the countdown is calculated, not judged.",
+    "detailRequest": "Day 1, the customer asks for the details of that $247.18 charge. Here is the ask.",
+    "detailDenied": "Reading account data is R1 and the case is still I2 — the matrix cell reads 'no grant', so disclosure is denied.",
     "detailReleased": "The in-thread app check completes and identity is re-rated I2 → I3 for this conversation; only then are the transaction details released — the account's last four digits only.",
     "materials": "Day 6: the signed statement arrives as an attachment; OCR confidence is high enough to auto-file it. The materials card says it out loud: missing materials never pause the statutory clock — only low-confidence OCR goes to a human.",
     "clock48h": "Business day 10: the provisional-credit bar has turned red with 0 hours left — red means due inside 48 calendar hours, and every date is computed, not judged.",

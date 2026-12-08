@@ -184,7 +184,10 @@ export function Webmail({ scenarioId }: { scenarioId: ScenarioId }) {
               <article
                 key={item.key}
                 className="mb-3 rounded-lg border border-teal/30 bg-teal-soft/40 p-2.5"
-                data-id="s1.thread.out"
+                // The intent suffix lets a caption point at ONE reply in a
+                // multi-intent thread. It still starts with s1.thread.out, so
+                // the older focus on "the latest reply" keeps working.
+                data-id={`s1.thread.out.${item.draft.intentCode}`}
               >
                 <div className="flex items-center gap-1.5">
                   <span className="rounded bg-teal px-1.5 py-px text-[12px] font-medium text-white">

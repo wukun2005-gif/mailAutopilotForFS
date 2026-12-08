@@ -124,6 +124,32 @@ test("email1: every caption marks the element it names, and cleans up", async ({
   expect(errors.filter((e) => !/Failed to load resource|msw/i.test(e))).toEqual([]);
 });
 
+test("email2: captions point at what they describe", async ({ page }) => {
+  await startScript(page, "email2");
+  // Each frame is (beat, focus id, words the caption claims are on screen).
+  const frames: [beat: number, focus: string, text: string][] = [
+    [3, "s1.thread.in", "two things"],
+    [5, "s1.autonomy.cell.I2", "L3"],
+    [6, "s1.thread.out.card_delivery_status", "replacement card is on its way"],
+    [7, "s1.thread.out.reg_e_intake", "We received your dispute"],
+    [8, "s2.clockstrip", "Reg E"],
+    [10, "s1.thread.in", "details of that $247.18 charge"],
+  ];
+  for (const [beat, focus, text] of frames) {
+    await page.evaluate(
+      ([id, i]) =>
+        (window as unknown as { __demoSeek: (a: string, b: number) => Promise<void> }).__demoSeek(
+          id as string,
+          i as number,
+        ),
+      ["email2", beat] as [string, number],
+    );
+    await expect(page.locator("[data-id='demo.bar']")).toHaveAttribute("data-beat", String(beat));
+    await expect(page.locator("[data-hl]")).toHaveAttribute("data-hl", focus);
+    await expect(page.locator("[data-hl]")).toContainText(text);
+  }
+});
+
 test("email2 script plays to end (45-day Reg E dispute)", async ({ page }) => {
   const errors = await startScript(page, "email2");
   await expectDone(page, errors);
@@ -222,7 +248,7 @@ test("pointer never covers the label of the element it points at", async ({ page
     ["email1", 5, "s1.autonomy.cell.I1"],
     ["email1", 16, "s1.autonomy.cell.I3"],
     ["email1", 20, "s1.autonomy.cell.I3"],
-    ["email2", 6, "s1.autonomy.cell.I2"],
+    ["email2", 11, "s1.autonomy.cell.I2"],
     ["builder", 20, "s4.matrix.row.R3"],
   ];
   await page.goto("/");

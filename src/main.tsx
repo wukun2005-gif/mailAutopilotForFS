@@ -11,6 +11,14 @@ import App from "@/App";
 // unhandled requests bypass to the network (see handlers.ts).
 async function enableMocking(): Promise<void> {
   if (import.meta.env.VITE_ENABLE_MSW === "0") return;
+  // Hosting that cannot serve mockServiceWorker.js at the app's root (library
+  // pages under /p/<id>, for one) switches to the in-page transport instead.
+  // Same handlers, no worker file — see mocks/inpage.ts.
+  if (import.meta.env.VITE_MOCK_MODE === "inpage") {
+    const { startInPageMocking } = await import("@/mocks/inpage");
+    startInPageMocking();
+    return;
+  }
   const { worker } = await import("@/mocks/browser");
   await worker.start({
     onUnhandledRequest: "bypass",

@@ -11,6 +11,7 @@
     "deck": "node scripts/serve-deck.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:page": "VITE_MOCK_MODE=inpage vite build -c vite.page.config.ts && node scripts/inline-single-page.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

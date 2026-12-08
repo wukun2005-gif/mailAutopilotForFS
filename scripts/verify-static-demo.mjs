@@ -34,7 +34,13 @@ const SHOTS = resolve(ROOT, '_shots');
 
 // Either serve dist/ locally (default — good for pre-deploy sanity checks),
 // or point at an existing URL to verify a live deploy.
-const REMOTE = process.argv[2] && /^https?:\/\//.test(process.argv[2]) ? process.argv[2].replace(/\/$/, '') : null;
+// A share-hosted deploy carries an access code in the query string
+// (?sharecode=…), which the host trades for a cookie on first load. Keep it
+// apart from the base URL: appending "/index.html" after a query string
+// produces garbage, and the code has to be present on the *first* navigation.
+const REMOTE_RAW = process.argv[2] && /^https?:\/\//.test(process.argv[2]) ? process.argv[2] : null;
+const REMOTE = REMOTE_RAW ? REMOTE_RAW.split('?')[0].replace(/\/$/, '') : null;
+const REMOTE_Q = REMOTE_RAW && REMOTE_RAW.includes('?') ? `?${REMOTE_RAW.split('?')[1]}` : '';
 const PORT = Number(process.argv[2] || 8790);
 const BASE = REMOTE || `http://127.0.0.1:${PORT}`;
 
@@ -56,7 +62,7 @@ async function waitForServer(timeoutMs = 15_000) {
   if (REMOTE) {
     const t0 = Date.now();
     while (Date.now() - t0 < timeoutMs) {
-      try { if ((await fetch(`${BASE}/index.html`)).ok) return true; } catch {}
+      try { if ((await fetch(`${BASE}/index.html${REMOTE_Q}`)).ok) return true; } catch {}
       await new Promise((r) => setTimeout(r, 300));
     }
     return false;
@@ -99,7 +105,7 @@ try {
   page.on('requestfailed', (r) => failedRequests.push(`${r.url().replace(BASE, '')} ${r.failure()?.errorText ?? ''}`));
 
   console.log('checks:');
-  await page.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+  await page.goto(REMOTE ? `${BASE}/${REMOTE_Q}` : `${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
 
   // 1. app mounts
   let mounted = true;

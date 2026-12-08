@@ -84,13 +84,33 @@ Same request, different matrix cell: different outcome, every step explainable.
 
 ## email2 · Email 2 · Reg E dispute, 45 days
 
-### 2-3 · day0 · caption 7500 ms · audio 17.5s · email2.intake · pointer s2.clockstrip
+### 2-2a · day0 · caption 6000 ms · audio 10.4s · email2.intake · pointer s1.thread.in
 
-Day 0, 08:14: one email, two intents — card delivery status and a $247.18 dispute. Filed on arrival, the Reg E statutory clock starts immediately, without waiting for identity verification.
+Day 0, 08:14: one email, two intents — a replacement-card question and a $247.18 dispute.
 
-### 2-6 · day1 · caption 7000 ms · audio 14.3s · email2.detailDenied · pointer s1.autonomy.cell.I2
+### 2-2c · day0 · caption 5000 ms · audio 9.4s · email2.cardCell · pointer s1.autonomy.cell.I2
 
-Day 1, the customer asks for the transaction details. Reading account data is R1 and this case is still I2 — the matrix cell reads 'no grant': disclosure is denied, while an app verification prompt is pushed.
+First intent: replacement-card delivery. This case sits at I2 and the matrix grants L3 — the reply runs without a human approval.
+
+### 2-2d · day0 · caption 4000 ms · audio 5.0s · email2.cardReply · pointer s1.thread.out.card_delivery_status
+
+The answer lands in the customer's thread: carrier and estimated arrival date.
+
+### 2-2e · day0 · caption 4500 ms · audio 8.7s · email2.intakeReply · pointer s1.thread.out.reg_e_intake
+
+Second intent: the $247.18 dispute. Reg E intake files the case and sends this receipt.
+
+### 2-2f · day0 · caption 4000 ms · audio 6.2s · email2.clockStart · pointer s2.clockstrip
+
+Filing also starts the Reg E clock on arrival; the countdown is calculated, not judged.
+
+### 2-3a · day1 · caption 5000 ms · audio 7.9s · email2.detailRequest · pointer s1.thread.in
+
+Day 1, the customer asks for the details of that $247.18 charge. Here is the ask.
+
+### 2-6 · day1 · caption 7000 ms · audio 7.6s · email2.detailDenied · pointer s1.autonomy.cell.I2
+
+Reading account data is R1 and the case is still I2 — the matrix cell reads 'no grant', so disclosure is denied.
 
 ### 2-10 · day1 · caption 6000 ms · audio 12.5s · email2.detailReleased · pointer s1.identity
 

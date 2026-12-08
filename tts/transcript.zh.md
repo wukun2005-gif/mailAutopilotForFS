@@ -84,13 +84,33 @@ Email Autopilot 已写好拒退邮件，即将回复 Jane；主管点一次批�
 
 ## email2 · 邮件 2 · Reg E 争议跨 45 天
 
-### 2-3 · day0 · caption 7500 ms · audio 17.4s · email2.intake · pointer s2.clockstrip
+### 2-2a · day0 · caption 6000 ms · audio 11.4s · email2.intake · pointer s1.thread.in
 
-Day 0 早上 8:14：一封邮件两个意图——新卡配送状态和 247.18 美元争议。到达即立案，Reg E 法定时钟立刻起算，不等身份核验。
+Day 0 早上 8:14：一封邮件两个意图——新卡配送进度和 247.18 美元争议。
 
-### 2-6 · day1 · caption 7000 ms · audio 14.7s · email2.detailDenied · pointer s1.autonomy.cell.I2
+### 2-2c · day0 · caption 5000 ms · audio 9.5s · email2.cardCell · pointer s1.autonomy.cell.I2
 
-Day 1 客户追问交易明细。读取账户数据是 R1，本案例身份还是 I2——矩阵这一格写着不放权：拒绝披露，同时推送 App 核验。
+第一个意图：新卡配送。本案在 I2，矩阵这一行给到 L3——回信不需要人工批准。
+
+### 2-2d · day0 · caption 4000 ms · audio 5.2s · email2.cardReply · pointer s1.thread.out.card_delivery_status
+
+回信落进客户原线程：承运商和预计到达日期。
+
+### 2-2e · day0 · caption 4500 ms · audio 9.2s · email2.intakeReply · pointer s1.thread.out.reg_e_intake
+
+第二个意图：247.18 美元争议。Reg E 受理立案，并发出这封回执。
+
+### 2-2f · day0 · caption 4000 ms · audio 9.3s · email2.clockStart · pointer s2.clockstrip
+
+立案同时从到达时刻起算 Reg E 法定时钟；倒计时是算出来的，不是判断出来的。
+
+### 2-3a · day1 · caption 5000 ms · audio 8.4s · email2.detailRequest · pointer s1.thread.in
+
+Day 1，客户追问那笔 247.18 美元交易的明细。原话在这里。
+
+### 2-6 · day1 · caption 7000 ms · audio 8.6s · email2.detailDenied · pointer s1.autonomy.cell.I2
+
+读取账户数据是 R1，身份仍是 I2——矩阵这一格写着不放权，明细不披露。
 
 ### 2-10 · day1 · caption 6000 ms · audio 12.5s · email2.detailReleased · pointer s1.identity
 

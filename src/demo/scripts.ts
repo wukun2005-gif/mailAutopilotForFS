@@ -112,10 +112,17 @@ const email2: DemoScript = {
     { id: "2-0", chapter: "day0", action: { t: "goto", screen: "customer" } },
     { id: "2-1", chapter: "day0", action: { t: "load", scenario: "email2" } },
     { id: "2-2", chapter: "day0", action: { t: "inject", emailId: "EM-2-IN-1" } },
-    // D2: arrival files the case and the clock starts — lit on the strip.
-    { id: "2-3", chapter: "day0", action: { t: "tooltip", key: "email2.intake", ms: 7500, focus: "s2.clockstrip" } },
-    { id: "2-4", chapter: "day1", action: { t: "inject", emailId: "EM-2-IN-1B" } },
-    { id: "2-5", chapter: "day1", action: { t: "cursor", target: "s1.view.audit", click: true, wait: 1200 } },
+    // Camera rule: the caption talks about the email → frame the email. Only
+    // then open the audit view for the autonomy line, and let each reply have
+    // its own frame. No caption claims anything the screen is not showing.
+    { id: "2-2a", chapter: "day0", action: { t: "tooltip", key: "email2.intake", ms: 6000, focus: "s1.thread.in" } },
+    { id: "2-2b", chapter: "day0", action: { t: "cursor", target: "s1.view.audit", click: true, wait: 1000 } },
+    { id: "2-2c", chapter: "day0", action: { t: "tooltip", key: "email2.cardCell", ms: 5000, focus: "s1.autonomy.cell.I2", point: "tr" } },
+    { id: "2-2d", chapter: "day0", action: { t: "tooltip", key: "email2.cardReply", ms: 4000, focus: "s1.thread.out.card_delivery_status" } },
+    { id: "2-2e", chapter: "day0", action: { t: "tooltip", key: "email2.intakeReply", ms: 4500, focus: "s1.thread.out.reg_e_intake" } },
+    { id: "2-2f", chapter: "day0", action: { t: "tooltip", key: "email2.clockStart", ms: 4000, focus: "s2.clockstrip" } },
+    { id: "2-3", chapter: "day1", action: { t: "inject", emailId: "EM-2-IN-1B" } },
+    { id: "2-3a", chapter: "day1", action: { t: "tooltip", key: "email2.detailRequest", ms: 5000, focus: "s1.thread.in" } },
     // D1: the deny verdict is the cell's text, so the cell is what gets lit.
     { id: "2-6", chapter: "day1", action: { t: "tooltip", key: "email2.detailDenied", ms: 7000, focus: "s1.autonomy.cell.I2", point: "tr" } },
     { id: "2-7", chapter: "day1", action: { t: "cursor", target: "s1.phone.push", click: true, wait: 900 } },
